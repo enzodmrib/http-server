@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"strings"
 )
 
 // Ensures gofmt doesn't remove the "net" and "os" imports above (feel free to remove this!)
@@ -18,14 +19,46 @@ func main() {
 
 	l, err := net.Listen("tcp", "0.0.0.0:4221")
 	if err != nil {
-		fmt.Println("Failed to bind to port 4221")
+		fmt.Println("Failed to bind to port 4221.")
 		os.Exit(1)
 	}
 
+	fmt.Println("Binded to port 4221")
+
+	// From here and on, the request is processed
 	conn, err := l.Accept()
 	if err != nil {
 		fmt.Println("Error accepting connection: ", err.Error())
 		os.Exit(1)
+	}
+
+	fmt.Println("Connection Accepted!")
+
+	buf := make([]byte, 1024)
+
+	// this reads any data comming from the connection into the buf variable
+	reqContentLength, err := conn.Read(buf)
+	if err != nil {
+		fmt.Println("Error reading buffer", err)
+		os.Exit(1)
+	}
+
+	req := string(buf[:reqContentLength])
+
+	for _, ch := range req {
+		fmt.Printf("%c", ch)
+	}
+
+	fmt.Println(req)
+
+	stringFields := strings.Fields(req)
+
+	fmt.Printf("Fields are: %q", stringFields)
+
+	pathParam := stringFields[1]
+
+	if len(pathParam) > 1 {
+		conn.Write([]byte("HTTP/1.1 404 Not Found\r\n\r\n"))
 	}
 
 	conn.Write([]byte("HTTP/1.1 200 OK\r\n\r\n"))
