@@ -26,16 +26,20 @@ func main() {
 	fmt.Println("Binded to port 4221")
 
 	// From here and on, the request is processed
-	conn, err := l.Accept()
-	if err != nil {
-		fmt.Println("Error accepting connection: ", err.Error())
-		os.Exit(1)
+	for {
+		conn, err := l.Accept()
+		if err != nil {
+			fmt.Println("Error accepting connection: ", err.Error())
+			os.Exit(1)
+		}
+
+		fmt.Println("Connection Accepted!")
+
+		go handleRequest(conn)
 	}
+}
 
-	defer conn.Close()
-
-	fmt.Println("Connection Accepted!")
-
+func handleRequest(conn net.Conn) {
 	buf := make([]byte, 1024)
 
 	// this reads any data comming from the connection into the buf variable
@@ -67,7 +71,6 @@ func main() {
 			returnContent = fmt.Sprintf("Content-Type: text/plain\r\nContent-Length: %d\r\n\r\n%s", len(userAgentContent), userAgentContent)
 		default:
 			conn.Write([]byte("HTTP/1.1 404 Not Found\r\n\r\n"))
-			return
 		}
 	}
 
