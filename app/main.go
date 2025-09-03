@@ -32,6 +32,8 @@ func main() {
 		os.Exit(1)
 	}
 
+	defer conn.Close()
+
 	fmt.Println("Connection Accepted!")
 
 	buf := make([]byte, 1024)
@@ -45,10 +47,6 @@ func main() {
 
 	req := string(buf[:reqContentLength])
 
-	for _, ch := range req {
-		fmt.Printf("%c", ch)
-	}
-
 	fmt.Println(req)
 
 	stringFields := strings.Fields(req)
@@ -57,10 +55,17 @@ func main() {
 
 	pathParam := stringFields[1]
 
+	returnContent := ""
+
 	if len(pathParam) > 1 {
-		conn.Write([]byte("HTTP/1.1 404 Not Found\r\n\r\n"))
+		if strings.HasPrefix(pathParam, "/echo/") {
+			stringToReturn := pathParam[6:]
+			returnContent = fmt.Sprintf("Content-Type: text/plain\r\nContent-Length: %d\r\n\r\n%s", len(stringToReturn), stringToReturn)
+		} else {
+			conn.Write([]byte("HTTP/1.1 404 Not Found\r\n\r\n"))
+			return
+		}
 	}
 
-	conn.Write([]byte("HTTP/1.1 200 OK\r\n\r\n"))
-
+	conn.Write([]byte("HTTP/1.1 200 OK\r\n" + returnContent + "\r\n"))
 }
