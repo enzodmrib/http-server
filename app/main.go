@@ -64,7 +64,7 @@ func main() {
 			returnContent = fmt.Sprintf("Content-Type: text/plain\r\nContent-Length: %d\r\n\r\n%s", len(stringContent), stringContent)
 		case strings.HasPrefix(pathParam, "/user-agent"):
 			userAgentContent := stringFields[6]
-			returnContent = fmt.Sprintf("Content-Type: text/plain\r\nContent-Lenght: %d\r\n\r\n%s", len(userAgentContent), userAgentContent)
+			returnContent = fmt.Sprintf("Content-Type: text/plain\r\nContent-Length: %d\r\n\r\n%s", len(userAgentContent), userAgentContent)
 		default:
 			conn.Write([]byte("HTTP/1.1 404 Not Found\r\n\r\n"))
 			return
