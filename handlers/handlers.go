@@ -29,14 +29,17 @@ func NewRequest(rawReq string) Request {
 	var method, path, httpVersion, host, contentType, userAgent, accept, contentLength, acceptEncoding, body string
 
 	requestFieldAssigners := map[string]func(val string){
-		"Host:":           func(val string) { host = val },
-		"Content-Type:":   func(val string) { contentType = val },
-		"User-Agent:":     func(val string) { userAgent = val },
-		"Accept:":         func(val string) { accept = val },
-		"Content-Length:": func(val string) { contentLength = val },
-		"Accept-Encoding:": func(val string) {
-			if val == "gzip" {
-				acceptEncoding = val
+		"Host":           func(val string) { host = val },
+		"Content-Type":   func(val string) { contentType = val },
+		"User-Agent":     func(val string) { userAgent = val },
+		"Accept":         func(val string) { accept = val },
+		"Content-Length": func(val string) { contentLength = val },
+		"Accept-Encoding": func(val string) {
+			encodings := strings.Split(val, ", ")
+			for _, encoding := range encodings {
+				if encoding == "gzip" {
+					acceptEncoding = encoding
+				}
 			}
 		},
 	}
@@ -59,7 +62,7 @@ func NewRequest(rawReq string) Request {
 			break
 		}
 
-		fields = strings.Split(lines[i], " ")
+		fields = strings.Split(lines[i], ": ")
 		fmt.Println(fields)
 		requestFieldAssigner := requestFieldAssigners[fields[0]]
 		requestFieldAssigner(fields[1])
