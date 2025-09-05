@@ -11,21 +11,22 @@ import (
 )
 
 type Request struct {
-	Method        string
-	Path          string
-	BasePath      string
-	PathVariable  string
-	HttpVersion   string
-	Host          string
-	UserAgent     string
-	Accept        string
-	ContentType   string
-	ContentLength string
-	Body          string
+	Method         string
+	Path           string
+	BasePath       string
+	PathVariable   string
+	HttpVersion    string
+	Host           string
+	UserAgent      string
+	Accept         string
+	ContentType    string
+	ContentLength  string
+	AcceptEncoding string
+	Body           string
 }
 
 func NewRequest(rawReq string) Request {
-	var method, path, httpVersion, host, contentType, userAgent, accept, contentLength, body string
+	var method, path, httpVersion, host, contentType, userAgent, accept, contentLength, acceptEncoding, body string
 
 	requestFieldAssigners := map[string]func(val string){
 		"Host:":           func(val string) { host = val },
@@ -33,9 +34,18 @@ func NewRequest(rawReq string) Request {
 		"User-Agent:":     func(val string) { userAgent = val },
 		"Accept:":         func(val string) { accept = val },
 		"Content-Length:": func(val string) { contentLength = val },
+		"Accept-Encoding:": func(val string) {
+			if val == "gzip" {
+				acceptEncoding = val
+			}
+		},
 	}
 
 	lines := strings.Split(rawReq, "\r\n")
+
+	for _, line := range lines {
+		fmt.Println(line)
+	}
 
 	fields := strings.Split(lines[0], " ")
 	method = fields[0]
@@ -50,6 +60,7 @@ func NewRequest(rawReq string) Request {
 		}
 
 		fields = strings.Split(lines[i], " ")
+		fmt.Println(fields)
 		requestFieldAssigner := requestFieldAssigners[fields[0]]
 		requestFieldAssigner(fields[1])
 	}
@@ -61,16 +72,17 @@ func NewRequest(rawReq string) Request {
 	pathParams := strings.Split(path, "/")
 
 	request := Request{
-		Method:        method,
-		Path:          path,
-		BasePath:      pathParams[1],
-		HttpVersion:   httpVersion,
-		Host:          host,
-		UserAgent:     userAgent,
-		Accept:        accept,
-		ContentType:   contentType,
-		ContentLength: contentLength,
-		Body:          body,
+		Method:         method,
+		Path:           path,
+		BasePath:       pathParams[1],
+		HttpVersion:    httpVersion,
+		Host:           host,
+		UserAgent:      userAgent,
+		Accept:         accept,
+		ContentType:    contentType,
+		ContentLength:  contentLength,
+		AcceptEncoding: acceptEncoding,
+		Body:           body,
 	}
 	if len(pathParams) > 2 {
 		request.PathVariable = pathParams[2]
@@ -86,8 +98,12 @@ func HandleGet(request Request, response Response) {
 }
 
 func HandleGetEcho(request Request, response Response) {
+	var acceptEncodingHeader string
+	if len(request.AcceptEncoding) > 0 {
+		acceptEncodingHeader = "Content-Encoding: " + request.AcceptEncoding + "\r\n"
+	}
 	stringContent := request.PathVariable
-	responseContent := fmt.Sprintf("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: %d\r\n\r\n%s\r\n", len(stringContent), stringContent)
+	responseContent := fmt.Sprintf("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\n%sContent-Length: %d\r\n\r\n%s\r\n", acceptEncodingHeader, len(stringContent), stringContent)
 	response.Write([]byte(responseContent))
 }
 
