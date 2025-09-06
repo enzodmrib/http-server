@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"bytes"
+	"compress/gzip"
 	"fmt"
 	"log/slog"
 	"net"
@@ -35,20 +37,13 @@ func NewRequest(rawReq string) Request {
 		"Accept":         func(val string) { accept = val },
 		"Content-Length": func(val string) { contentLength = val },
 		"Accept-Encoding": func(val string) {
-			encodings := strings.Split(val, ", ")
-			for _, encoding := range encodings {
-				if encoding == "gzip" {
-					acceptEncoding = encoding
-				}
+			if strings.Contains(val, "gzip") {
+				acceptEncoding = "gzip"
 			}
 		},
 	}
 
 	lines := strings.Split(rawReq, "\r\n")
-
-	for _, line := range lines {
-		fmt.Println(line)
-	}
 
 	fields := strings.Split(lines[0], " ")
 	method = fields[0]
@@ -63,7 +58,6 @@ func NewRequest(rawReq string) Request {
 		}
 
 		fields = strings.Split(lines[i], ": ")
-		fmt.Println(fields)
 		requestFieldAssigner := requestFieldAssigners[fields[0]]
 		requestFieldAssigner(fields[1])
 	}
@@ -101,12 +95,21 @@ func HandleGet(request Request, response Response) {
 }
 
 func HandleGetEcho(request Request, response Response) {
+	body := request.PathVariable
 	var acceptEncodingHeader string
+	// TODO: ADJUST SIZE OF THE CONTENT LENGTH
 	if len(request.AcceptEncoding) > 0 {
 		acceptEncodingHeader = "Content-Encoding: " + request.AcceptEncoding + "\r\n"
+
+		var buf bytes.Buffer
+		w := gzip.NewWriter(&buf)
+		w.Write([]byte(body))
+		w.Flush()
+		w.Close()
+
+		body = buf.String()
 	}
-	stringContent := request.PathVariable
-	responseContent := fmt.Sprintf("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\n%sContent-Length: %d\r\n\r\n%s\r\n", acceptEncodingHeader, len(stringContent), stringContent)
+	responseContent := fmt.Sprintf("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\n%sContent-Length: %d\r\n\r\n%s\r\n", acceptEncodingHeader, len(body), body)
 	response.Write([]byte(responseContent))
 }
 
