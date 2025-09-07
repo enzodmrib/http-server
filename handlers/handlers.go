@@ -13,22 +13,23 @@ import (
 )
 
 type Request struct {
-	Method         string
-	Path           string
-	BasePath       string
-	PathVariable   string
-	HttpVersion    string
-	Host           string
-	UserAgent      string
-	Accept         string
-	ContentType    string
-	ContentLength  string
-	AcceptEncoding string
-	Body           string
+	Method          string
+	Path            string
+	BasePath        string
+	PathVariable    string
+	HttpVersion     string
+	Host            string
+	UserAgent       string
+	Accept          string
+	ContentType     string
+	ContentLength   string
+	AcceptEncoding  string
+	ConnectionClose string
+	Body            string
 }
 
 func NewRequest(rawReq string) Request {
-	var method, path, httpVersion, host, contentType, userAgent, accept, contentLength, acceptEncoding, body string
+	var method, path, httpVersion, host, contentType, userAgent, accept, contentLength, acceptEncoding, connectionClose, body string
 
 	requestFieldAssigners := map[string]func(val string){
 		"Host":           func(val string) { host = val },
@@ -41,6 +42,7 @@ func NewRequest(rawReq string) Request {
 				acceptEncoding = "gzip"
 			}
 		},
+		"Connection": func(val string) { connectionClose = val },
 	}
 
 	lines := strings.Split(rawReq, "\r\n")
@@ -69,17 +71,18 @@ func NewRequest(rawReq string) Request {
 	pathParams := strings.Split(path, "/")
 
 	request := Request{
-		Method:         method,
-		Path:           path,
-		BasePath:       pathParams[1],
-		HttpVersion:    httpVersion,
-		Host:           host,
-		UserAgent:      userAgent,
-		Accept:         accept,
-		ContentType:    contentType,
-		ContentLength:  contentLength,
-		AcceptEncoding: acceptEncoding,
-		Body:           body,
+		Method:          method,
+		Path:            path,
+		BasePath:        pathParams[1],
+		HttpVersion:     httpVersion,
+		Host:            host,
+		UserAgent:       userAgent,
+		Accept:          accept,
+		ContentType:     contentType,
+		ContentLength:   contentLength,
+		AcceptEncoding:  acceptEncoding,
+		ConnectionClose: connectionClose,
+		Body:            body,
 	}
 	if len(pathParams) > 2 {
 		request.PathVariable = pathParams[2]
@@ -96,8 +99,8 @@ func HandleGet(request Request, response Response) {
 
 func HandleGetEcho(request Request, response Response) {
 	body := request.PathVariable
+
 	var acceptEncodingHeader string
-	// TODO: ADJUST SIZE OF THE CONTENT LENGTH
 	if len(request.AcceptEncoding) > 0 {
 		acceptEncodingHeader = "Content-Encoding: " + request.AcceptEncoding + "\r\n"
 
@@ -109,13 +112,22 @@ func HandleGetEcho(request Request, response Response) {
 
 		body = buf.String()
 	}
-	responseContent := fmt.Sprintf("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\n%sContent-Length: %d\r\n\r\n%s", acceptEncodingHeader, len(body), body)
+
+	var closeConnectionHeader string
+	if len(request.ConnectionClose) > 0 {
+		closeConnectionHeader = "Connection: " + request.ConnectionClose + "\r\n"
+	}
+	responseContent := fmt.Sprintf("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\n%s%sContent-Length: %d\r\n\r\n%s", acceptEncodingHeader, closeConnectionHeader, len(body), body)
 	response.Write([]byte(responseContent))
 }
 
 func HandleGetUserAgent(request Request, response Response) {
 	userAgentContent := request.UserAgent
-	responseContent := fmt.Sprintf("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: %d\r\n\r\n%s", len(userAgentContent), userAgentContent)
+	var closeConnectionHeader string
+	if len(request.ConnectionClose) > 0 {
+		closeConnectionHeader = "Connection: " + request.ConnectionClose + "\r\n"
+	}
+	responseContent := fmt.Sprintf("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\n%sContent-Length: %d\r\n\r\n%s", closeConnectionHeader, len(userAgentContent), userAgentContent)
 	response.Write([]byte(responseContent))
 }
 
@@ -136,9 +148,13 @@ func HandleGetFile(request Request, response Response) {
 		return
 	}
 
+	var closeConnectionHeader string
+	if len(request.ConnectionClose) > 0 {
+		closeConnectionHeader = "Connection: " + request.ConnectionClose + "\r\n"
+	}
 	fileContent := string(data)
 	contentLength := len(data)
-	responseContent := fmt.Sprintf("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: %d\r\n\r\n%s", contentLength, fileContent)
+	responseContent := fmt.Sprintf("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\n%sContent-Length: %d\r\n\r\n%s", closeConnectionHeader, contentLength, fileContent)
 	response.Write([]byte(responseContent))
 }
 
@@ -174,5 +190,6 @@ func HandlePostFile(request Request, response Response) {
 		return
 	}
 
-	response.Write([]byte("HTTP/1.1 201 Created\r\n\r\n"))
+	responseContent := "HTTP/1.1 201 Created\r\n\r\n"
+	response.Write([]byte(responseContent))
 }

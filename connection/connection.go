@@ -65,5 +65,10 @@ func handleRequest(r router.Router, conn net.Conn) {
 		}
 
 		targetHandler(request, response)
+
+		shouldCloseConnection := len(request.ConnectionClose) > 0
+		if shouldCloseConnection {
+			return
+		}
 	}
 }
