@@ -109,13 +109,13 @@ func HandleGetEcho(request Request, response Response) {
 
 		body = buf.String()
 	}
-	responseContent := fmt.Sprintf("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\n%sContent-Length: %d\r\n\r\n%s\r\n", acceptEncodingHeader, len(body), body)
+	responseContent := fmt.Sprintf("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\n%sContent-Length: %d\r\n\r\n%s", acceptEncodingHeader, len(body), body)
 	response.Write([]byte(responseContent))
 }
 
 func HandleGetUserAgent(request Request, response Response) {
 	userAgentContent := request.UserAgent
-	responseContent := fmt.Sprintf("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: %d\r\n\r\n%s\r\n", len(userAgentContent), userAgentContent)
+	responseContent := fmt.Sprintf("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: %d\r\n\r\n%s", len(userAgentContent), userAgentContent)
 	response.Write([]byte(responseContent))
 }
 
@@ -138,7 +138,7 @@ func HandleGetFile(request Request, response Response) {
 
 	fileContent := string(data)
 	contentLength := len(data)
-	responseContent := fmt.Sprintf("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: %d\r\n\r\n%s\r\n", contentLength, fileContent)
+	responseContent := fmt.Sprintf("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: %d\r\n\r\n%s", contentLength, fileContent)
 	response.Write([]byte(responseContent))
 }
 
